@@ -128,14 +128,16 @@
     $('#result').classList.remove('hidden');
   }
 
-  $('#btn-word').addEventListener('click', async () => {
+  $('#btn-excel').addEventListener('click', async () => {
     if (!plan) return;
     try {
-      const doc = window.DocGen.buildDocument(window.docx, plan, settings, { colored: calcForm.elements.colored.checked });
-      const blob = await window.docx.Packer.toBlob(doc);
+      const wb = await window.XlsxGen.buildWorkbook(window.ExcelJS, window.TEMPLATE_XLSX, plan, settings,
+        { colored: calcForm.elements.colored.checked });
+      const blob = new Blob([await wb.xlsx.writeBuffer()],
+        { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = window.DocGen.fileName(plan);
+      a.download = window.XlsxGen.fileName(plan);
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       calc.lastOdometerEnd = plan.odometerEnd; save(KEYS.calc, calc); updateOdoHint();
