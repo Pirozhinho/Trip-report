@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Путевой лист</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Путевой лист</h1>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="calc">Расчёт</button>
+    <button class="tab" data-tab="routes">Маршруты</button>
+    <button class="tab" data-tab="settings">Реквизиты</button>
+    <button class="tab" data-tab="params">Параметры</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===== Расчёт ===== -->
+  <section id="tab-calc" class="panel active">
+    <form id="calc-form" class="card grid-form" autocomplete="off">
+      <label>Объём топлива, л
+        <input type="number" name="fuel" min="0" step="0.01" required></label>
+      <label>Средний расход, л/100 км
+        <input type="number" name="consumption" min="0" step="0.01" required></label>
+      <label>Дата начала поездок
+        <input type="date" name="startDate" required></label>
+      <label>Дата окончания поездок
+        <input type="date" name="endDate" required></label>
+      <label>Одометр при выезде, км
+        <input type="number" name="odometerStart" min="0" step="1" required>
+        <button type="button" id="odo-hint" class="link hidden"></button></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" name="includeWeekends"> Использовать выходные (сб, вс)</label>
+        <label class="check"><input type="checkbox" name="colored" checked> Цветной текст, как в образце</label>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Рассчитать</button>
+      </div>
+    </form>
+
+    <div id="calc-error" class="error hidden"></div>
+
+    <div id="result" class="hidden">
+      <div class="card summary" id="summary"></div>
+      <div class="actions">
+        <button id="btn-regen" type="button">Другой вариант</button>
+        <button id="btn-word" type="button" class="primary">Скачать Word (.docx)</button>
+      </div>
+      <div class="card table-wrap">
+        <table class="data" id="legs-table">
+          <thead><tr>
+            <th>№</th><th>Дата</th><th>Отправление</th><th>Назначение</th>
+            <th>Выезд</th><th>Возвращение</th><th>Км</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Маршруты ===== -->
+  <section id="tab-routes" class="panel">
+    <form id="route-form" class="card grid-form route-form" autocomplete="off">
+      <h2>Новый маршрут</h2>
+      <label>Откуда (адрес отправления)
+        <textarea name="from" rows="2" required></textarea></label>
+      <label>Куда (адрес назначения)
+        <textarea name="to" rows="2" required></textarea></label>
+      <label>Километраж в одну сторону, км
+        <input type="number" name="km" min="1" step="1" required></label>
+      <div class="actions"><button type="submit" class="primary">Добавить в базу</button></div>
+    </form>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2>База маршрутов <span id="routes-count" class="muted"></span></h2>
+        <input type="search" id="routes-search" placeholder="Поиск по адресу">
+      </div>
+      <div class="table-wrap">
+        <table class="data" id="routes-table">
+          <thead><tr>
+            <th title="Участвует в подборе">Исп.</th><th>Откуда</th><th>Куда</th><th>Км</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>Массовая загрузка из Excel</summary>
+      <p class="muted">Скопируйте в Excel строки с колонками <b>Откуда | Куда | Км</b> (или <b>Куда | Км</b> — тогда «Откуда» = адрес парковки из реквизитов) и вставьте сюда. Строки без числа в колонке «Км» (например, заголовок) пропускаются.</p>
+      <textarea id="import-text" rows="6"></textarea>
+      <div class="actions"><button type="button" id="btn-import-tsv">Добавить строки</button></div>
+    </details>
+
+    <details class="card">
+      <summary>Резервная копия и восстановление</summary>
+      <p class="muted">Данные хранятся в этом браузере. Сохраняйте резервную копию (маршруты + реквизиты + параметры), чтобы перенести их на другой компьютер или восстановить.</p>
+      <div class="actions">
+        <button type="button" id="btn-export">Сохранить копию (.json)</button>
+        <label class="button">Загрузить копию<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+        <button type="button" id="btn-reset-routes" class="danger">Вернуть первоначальную базу</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== Реквизиты ===== -->
+  <section id="tab-settings" class="panel">
+    <form id="settings-form" class="card grid-form" autocomplete="off">
+      <p class="muted wide">Текст, выделенный синим в образце. Изменения сохраняются автоматически и попадают в следующий сформированный файл.</p>
+      <div id="settings-fields" class="contents"></div>
+      <div class="actions wide">
+        <button type="button" id="btn-reset-settings" class="danger">Вернуть значения по умолчанию</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===== Параметры ===== -->
+  <section id="tab-params" class="panel">
+    <form id="params-form" class="card grid-form" autocomplete="off">
+      <p class="muted wide">Правила, по которым раскладываются поездки. Все времена округляются до 5 минут.</p>
+      <label>Средняя скорость, км/ч<input type="number" name="speed" min="10" step="1"></label>
+      <label>Разброс скорости, ±%<input type="number" name="speedVar" min="0" max="50" step="1"></label>
+      <label>Начало первой поездки дня — с<input type="time" name="startFrom" step="300"></label>
+      <label>… по<input type="time" name="startTo" step="300"></label>
+      <label>Стоянка в пункте назначения — от, мин<input type="number" name="stayMin" min="0" step="5"></label>
+      <label>… до, мин<input type="number" name="stayMax" min="0" step="5"></label>
+      <label>Перерыв между поездками дня — от, мин<input type="number" name="gapMin" min="0" step="5"></label>
+      <label>… до, мин<input type="number" name="gapMax" min="0" step="5"></label>
+      <label>Возвращение на парковку не позже<input type="time" name="dayEnd" step="300"></label>
+      <label>Максимум поездок (туда-обратно) в день<input type="number" name="maxPerDay" min="1" step="1"></label>
+      <div class="actions wide">
+        <button type="button" id="btn-reset-params" class="danger">Вернуть значения по умолчанию</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="vendor/docx.iife.js"></script>
+<script src="js/routes-default.js"></script>
+<script src="js/settings-default.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/docgen.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
